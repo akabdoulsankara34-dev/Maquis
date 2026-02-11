@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commander - Maquis</title>
+    <style>
+        :root {
+            --primary: #d32f2f;
+            --secondary: #1976d2;
+            --accent: #ff9800;
+            --light: #f5f5f5;
+            --dark: #212121;
+            --success: #388e3c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+        
+        /* ÉCRAN DE CHARGEMENT */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            margin-top: 20px;
+            font-size: 1.1rem;
+        }
+        
+        /* ÉCRAN D'EXPIRATION */
+        .expired-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .expired-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+        }
+        
+        .expired-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .expired-message {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 400px;
+        }
+        
+        .app-container {
+            display: none;
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+            animation: slideUp 0.3s ease;
+            flex-direction: column;
+            height: 98vh;
+        }
+        
+        .app-container.active {
+            display: flex;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(15px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* EN-TÊTE */
+        .header {
+            background: linear-gradient(135deg, var(--primary), #b71c1c);
+            color: white;
+            padding: 15px 12px;
+            text-align: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .welcome-text {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .restaurant-name {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+        
+        .table-display {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        
+        .table-number {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        /* ONGLETS CATÉGORIES */
+        .categories-header {
+            padding: 10px 12px;
+            background: white;
+            border-bottom: 1px solid #eee;
+            flex-shrink: 0;
+        }
+        
+        .categories-tabs {
+            display: flex;
+            overflow-x: auto;
+            padding-bottom: 3px;
+            gap: 6px;
+        }
+        
+        .categories-tabs::-webkit-scrollbar {
+            height: 0;
+        }
+        
+        .tab {
+            padding: 8px 14px;
+            white-space: nowrap;
+            border-radius: 18px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            font-size: 0.85rem;
+        }
+        
+        .tab.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 2px 6px rgba(211, 47, 47, 0.2);
+        }
+        
+        /* SECTION PRODUITS */
+        .products-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            background: #fafafa;
+        }
+        
+        .category-section {
+            margin-bottom: 20px;
+        }
+        
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--primary);
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .product-card {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background: white;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: 1px solid #e8e8e8;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+        }
+        
+        .product-card:active {
+            transform: scale(0.98);
+        }
+        
+        .product-card.selected {
+            border-color: var(--accent);
+            background: #fff9e6;
+            box-shadow: 0 3px 8px rgba(255, 152, 0, 0.12);
+        }
+        
+        .product-emoji {
+            width: 55px;
+            height: 55px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        
+        .product-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .product-name {
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-bottom: 3px;
+            color: var(--dark);
+        }
+        
+        .product-desc {
+            color: #666;
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+            line-height: 1.3;
+        }
+        
+        .product-price {
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        
+        .quantity-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 10px;
+        }
+        
+        .qty-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .qty-btn:active {
+            transform: scale(0.9);
+            background: var(--primary);
+            color: white;
+        }
+        
+        .qty-display {
+            min-width: 24px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        /* PANIER */
+        .cart-footer {
+            background: white;
+            border-top: 2px solid #eee;
+            flex-shrink: 0;
+        }
+        
+        .cart-summary {
+            padding: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .empty-cart {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+        
+        .empty-cart-icon {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+        }
+        
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 0.85rem;
+        }
+        
+        .cart-item-name {
+            font-weight: 500;
+            color: var(--dark);
+        }
+        
+        .cart-item-qty {
+            color: #666;
+            font-size: 0.75rem;
+            margin-top: 2px;
+        }
+        
+        .cart-item-price {
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .cart-actions {
+            padding: 12px;
+            background: #f9f9f9;
+            border-top: 1px solid #eee;
+        }
+        
+        .cart-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .total-label {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        
+        .total-amount {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .order-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--success), #2e7d32);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(56, 142, 60, 0.3);
+        }
+        
+        .order-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .order-btn:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        
+        /* MODALE DE CONFIRMATION */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 450px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlideUp 0.3s ease;
+        }
+        
+        @keyframes modalSlideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-header {
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary), #b71c1c);
+            color: white;
+            text-align: center;
+            border-radius: 16px 16px 0 0;
+        }
+        
+        .modal-header h2 {
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+        }
+        
+        .modal-body {
+            padding: 20px;
+        }
+        
+        .table-info {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .table-info-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .table-info-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+        
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        
+        .form-textarea {
+            min-height: 70px;
+            resize: vertical;
+        }
+        
+        .form-input:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            padding: 15px 20px;
+            background: #f9f9f9;
+            border-radius: 0 0 16px 16px;
+        }
+        
+        .btn-secondary,
+        .btn-primary {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #555;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--success), #2e7d32);
+            color: white;
+        }
+        
+        /* MODALE SUCCÈS */
+        .success-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+        }
+        
+        .success-content {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 350px;
+            text-align: center;
+            animation: successPop 0.4s ease;
+        }
+        
+        @keyframes successPop {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .success-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+        
+        .success-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--success);
+            margin-bottom: 10px;
+        }
+        
+        .success-order-id {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .success-wait-time {
+            background: #f0f0f0;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .wait-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .wait-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .success-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ÉCRAN DE CHARGEMENT -->
+    <div class="loading-screen" id="loading-screen">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Chargement...</div>
+    </div>
+
+    <!-- ÉCRAN D'EXPIRATION -->
+    <div class="expired-screen" id="expired-screen">
+        <div class="expired-icon">🔒</div>
+        <div class="expired-title">Service Temporairement Indisponible</div>
+        <div class="expired-message">
+            Nous effectuons une maintenance. Merci de réessayer ultérieurement ou de contacter le personnel.
+        </div>
+    </div>
+
+    <!-- APPLICATION PRINCIPALE -->
+    <div class="app-container" id="app-container">
+        <!-- EN-TÊTE -->
+        <div class="header">
+            <div class="welcome-text" id="welcome-text">Bienvenue ! 🎉</div>
+            <div class="restaurant-name" id="restaurant-name">Maquis</div>
+            <div class="table-display">
+                <span style="opacity: 0.8;">Table</span>
+                <span class="table-number" id="table-number">--</span>
+            </div>
+        </div>
+
+        <!-- CONTENU PRINCIPAL -->
+        <div class="main-content">
+            <!-- ONGLETS CATÉGORIES -->
+            <div class="categories-header">
+                <div class="categories-tabs" id="categories-tabs">
+                    <!-- Chargé dynamiquement -->
+                </div>
+            </div>
+
+            <!-- LISTE DES PRODUITS -->
+            <div class="products-section" id="products-section">
+                <!-- Chargé dynamiquement -->
+            </div>
+        </div>
+
+        <!-- PANIER -->
+        <div class="cart-footer">
+            <div class="cart-summary" id="cart-summary">
+                <div class="empty-cart">
+                    <div class="empty-cart-icon">🛒</div>
+                    <div>Panier vide</div>
+                </div>
+            </div>
+            <div class="cart-actions">
+                <div class="cart-total">
+                    <span class="total-label">Total</span>
+                    <span class="total-amount" id="total-amount">0 FCFA</span>
+                </div>
+                <button class="order-btn" id="order-btn" onclick="showConfirmationModal()" disabled>
+                    📱 Envoyer la commande
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CONFIRMATION -->
+    <div class="modal" id="confirmation-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Confirmer la commande</h2>
+                <div style="font-size: 0.85rem; opacity: 0.9;">Vérifiez votre commande</div>
+            </div>
+            <div class="modal-body">
+                <div class="table-info">
+                    <div class="table-info-label">Votre table</div>
+                    <div class="table-info-value" id="modal-table-number">--</div>
+                </div>
+                
+                <div id="order-summary" style="margin-bottom: 15px;">
+                    <!-- Récapitulatif chargé dynamiquement -->
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Votre nom (optionnel)</label>
+                    <input type="text" class="form-input" id="client-info" placeholder="Ex: Koffi">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Instructions spéciales (optionnel)</label>
+                    <textarea class="form-textarea" id="special-instructions" placeholder="Ex: Sans piment, bien cuit..."></textarea>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModal()">Annuler</button>
+                <button class="btn-primary" onclick="sendOrder()">✅ Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE SUCCÈS -->
+    <div class="success-modal" id="success-modal">
+        <div class="success-content">
+            <div class="success-icon">✅</div>
+            <div class="success-title">Commande envoyée !</div>
+            <div class="success-order-id">N° <span id="order-id">----</span></div>
+            <div class="success-wait-time">
+                <div class="wait-label">Temps d'attente estimé</div>
+                <div class="wait-value" id="wait-time">10-15 min</div>
+            </div>
+            <button class="success-btn" onclick="closeSuccessModal()">OK</button>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // VARIABLES GLOBALES
+        // ========================================
+        let APP_CONFIG = {};
+        let MENU_DATA = {};
+        let cart = [];
+        let currentCategory = 'all';
+
+        // ========================================
+        // INITIALISATION DE L'APPLICATION
+        // ========================================
+        async function initApp() {
+            try {
+                // 1. Charger la configuration
+                await loadConfig();
+                
+                // 2. Vérifier l'abonnement
+                if (!checkSubscription()) {
+                    showExpiredScreen();
+                    return;
+                }
+                
+                // 3. Extraire le numéro de table depuis l'URL
+                extractTableNumber();
+                
+                // 4. Charger le menu
+                await loadMenu();
+                
+                // 5. Initialiser l'interface
+                initInterface();
+                
+                // 6. Afficher l'application
+                hideLoadingScreen();
+                
+            } catch (error) {
+                console.error('Erreur d\'initialisation:', error);
+                alert('Erreur de chargement. Veuillez réessayer.');
+            }
+        }
+
+        // ========================================
+        // CHARGEMENT DE LA CONFIGURATION
+        // ========================================
+        async function loadConfig() {
+            try {
+                const response = await fetch('config.json');
+                APP_CONFIG = await response.json();
+                console.log('Configuration chargée:', APP_CONFIG);
+            } catch (error) {
+                console.error('Erreur chargement config:', error);
+                // Configuration par défaut si erreur
+                APP_CONFIG = {
+                    restaurantName: 'Maquis',
+                    whatsappNumber: '2250708090909',
+                    subscriptionEndDate: '2099-12-31',
+                    currency: 'FCFA',
+                    welcomeMessage: 'Bienvenue !',
+                    defaultTable: ''
+                };
+            }
+        }
+
+        // ========================================
+        // VÉRIFICATION DE L'ABONNEMENT
+        // ========================================
+        function checkSubscription() {
+            if (!APP_CONFIG.subscriptionEndDate) {
+                return true; // Pas de date = accès illimité
+            }
+            
+            const endDate = new Date(APP_CONFIG.subscriptionEndDate);
+            const today = new Date();
+            
+            // Comparer les dates (ignorer l'heure)
+            endDate.setHours(23, 59, 59, 999);
+            today.setHours(0, 0, 0, 0);
+            
+            return today <= endDate;
+        }
+
+        function showExpiredScreen() {
+            document.getElementById('loading-screen').style.display = 'none';
+            document.getElementById('expired-screen').style.display = 'flex';
+        }
+
+        // ========================================
+        // EXTRACTION DU NUMÉRO DE TABLE
+        // ========================================
+        function extractTableNumber() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tableParam = urlParams.get('table');
+            
+            if (tableParam) {
+                APP_CONFIG.tableNumber = tableParam;
+            } else {
+                APP_CONFIG.tableNumber = APP_CONFIG.defaultTable || '';
+            }
+        }
+
+        // ========================================
+        // CHARGEMENT DU MENU
+        // ========================================
+        async function loadMenu() {
+            try {
+                const response = await fetch('menu.json');
+                MENU_DATA = await response.json();
+                console.log('Menu chargé:', MENU_DATA);
+            } catch (error) {
+                console.error('Erreur chargement menu:', error);
+                throw error;
+            }
+        }
+
+        // ========================================
+        // INITIALISATION DE L'INTERFACE
+        // ========================================
+        function initInterface() {
+            // Mettre à jour l'en-tête
+            document.getElementById('welcome-text').textContent = APP_CONFIG.welcomeMessage || 'Bienvenue ! 🎉';
+            document.getElementById('restaurant-name').textContent = APP_CONFIG.restaurantName || 'Maquis';
+            document.getElementById('table-number').textContent = APP_CONFIG.tableNumber || '--';
+            
+            // Créer les onglets des catégories
+            createCategoryTabs();
+            
+            // Afficher tous les produits
+            displayAllProducts();
+        }
+
+        function hideLoadingScreen() {
+            document.getElementById('loading-screen').style.display = 'none';
+            document.getElementById('app-container').classList.add('active');
+        }
+
+        // ========================================
+        // CRÉATION DES ONGLETS CATÉGORIES
+        // ========================================
+        function createCategoryTabs() {
+            const tabsContainer = document.getElementById('categories-tabs');
+            let tabsHTML = '<div class="tab active" onclick="filterCategory(\'all\')">🌟 Tout</div>';
+            
+            if (MENU_DATA.categories) {
+                MENU_DATA.categories.forEach(category => {
+                    tabsHTML += `
+                        <div class="tab" onclick="filterCategory('${category.id}')">
+                            ${category.emoji} ${category.name}
+                        </div>
+                    `;
+                });
+            }
+            
+            tabsContainer.innerHTML = tabsHTML;
+        }
+
+        // ========================================
+        // FILTRAGE PAR CATÉGORIE
+        // ========================================
+        function filterCategory(categoryId) {
+            currentCategory = categoryId;
+            
+            // Mettre à jour l'onglet actif
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Afficher les produits filtrés
+            if (categoryId === 'all') {
+                displayAllProducts();
+            } else {
+                displayCategoryProducts(categoryId);
+            }
+        }
+
+        // ========================================
+        // AFFICHAGE DES PRODUITS
+        // ========================================
+        function displayAllProducts() {
+            const productsSection = document.getElementById('products-section');
+            let html = '';
+            
+            if (MENU_DATA.categories) {
+                MENU_DATA.categories.forEach(category => {
+                    html += createCategorySection(category);
+                });
+            }
+            
+            productsSection.innerHTML = html;
+        }
+
+        function displayCategoryProducts(categoryId) {
+            const category = MENU_DATA.categories.find(c => c.id === categoryId);
+            if (!category) return;
+            
+            const productsSection = document.getElementById('products-section');
+            productsSection.innerHTML = createCategorySection(category);
+        }
+
+        function createCategorySection(category) {
+            let html = `
+                <div class="category-section">
+                    <div class="category-title">
+                        <span>${category.emoji}</span>
+                        <span>${category.name}</span>
+                    </div>
+            `;
+            
+            if (category.products) {
+                category.products.forEach(product => {
+                    const cartItem = cart.find(item => item.id === product.id);
+                    const quantity = cartItem ? cartItem.quantity : 0;
+                    const selectedClass = quantity > 0 ? 'selected' : '';
+                    
+                    html += `
+                        <div class="product-card ${selectedClass}" data-id="${product.id}">
+                            <div class="product-emoji">${product.emoji}</div>
+                            <div class="product-info">
+                                <div class="product-name">${product.name}</div>
+                                ${product.description ? `<div class="product-desc">${product.description}</div>` : ''}
+                                <div class="product-price">${product.price.toLocaleString()} ${APP_CONFIG.currency || 'FCFA'}</div>
+                            </div>
+                            <div class="quantity-selector">
+                                <div class="qty-btn" onclick="updateQuantity('${product.id}', -1, event)">−</div>
+                                <div class="qty-display" id="qty-${product.id}">${quantity}</div>
+                                <div class="qty-btn" onclick="updateQuantity('${product.id}', 1, event)">+</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            html += '</div>';
+            return html;
+        }
+
+        // ========================================
+        // GESTION DU PANIER
+        // ========================================
+        function updateQuantity(productId, change, event) {
+            if (event) event.stopPropagation();
+            
+            // Trouver le produit
+            let product = null;
+            if (MENU_DATA.categories) {
+                for (const category of MENU_DATA.categories) {
+                    const found = category.products.find(p => p.id === productId);
+                    if (found) {
+                        product = found;
+                        break;
+                    }
+                }
+            }
+            
+            if (!product) return;
+            
+            // Mettre à jour le panier
+            const existingIndex = cart.findIndex(item => item.id === productId);
+            
+            if (existingIndex >= 0) {
+                cart[existingIndex].quantity += change;
+                
+                if (cart[existingIndex].quantity <= 0) {
+                    cart.splice(existingIndex, 1);
+                }
+            } else if (change > 0) {
+                cart.push({
+                    ...product,
+                    quantity: 1
+                });
+            }
+            
+            // Mettre à jour l'affichage
+            updateCartDisplay();
+            updateProductDisplay(productId);
+        }
+
+        function updateProductDisplay(productId) {
+            const qtyElement = document.getElementById(`qty-${productId}`);
+            if (qtyElement) {
+                const item = cart.find(item => item.id === productId);
+                const quantity = item ? item.quantity : 0;
+                qtyElement.textContent = quantity;
+                
+                const productCard = document.querySelector(`.product-card[data-id="${productId}"]`);
+                if (productCard) {
+                    if (quantity > 0) {
+                        productCard.classList.add('selected');
+                    } else {
+                        productCard.classList.remove('selected');
+                    }
+                }
+            }
+        }
+
+        function updateCartDisplay() {
+            const cartSummary = document.getElementById('cart-summary');
+            const totalAmount = document.getElementById('total-amount');
+            const orderBtn = document.getElementById('order-btn');
+            
+            let total = 0;
+            
+            if (cart.length === 0) {
+                cartSummary.innerHTML = `
+                    <div class="empty-cart">
+                        <div class="empty-cart-icon">🛒</div>
+                        <div>Panier vide</div>
+                    </div>
+                `;
+                orderBtn.disabled = true;
+            } else {
+                let html = '';
+                
+                cart.forEach(item => {
+                    const itemTotal = item.price * item.quantity;
+                    total += itemTotal;
+                    
+                    html += `
+                        <div class="cart-item">
+                            <div>
+                                <div class="cart-item-name">${item.emoji} ${item.name}</div>
+                                <div class="cart-item-qty">${item.price.toLocaleString()} ${APP_CONFIG.currency} × ${item.quantity}</div>
+                            </div>
+                            <div class="cart-item-price">${itemTotal.toLocaleString()} ${APP_CONFIG.currency}</div>
+                        </div>
+                    `;
+                });
+                
+                cartSummary.innerHTML = html;
+                orderBtn.disabled = false;
+            }
+            
+            totalAmount.textContent = `${total.toLocaleString()} ${APP_CONFIG.currency || 'FCFA'}`;
+        }
+
+        // ========================================
+        // MODALE DE CONFIRMATION
+        // ========================================
+        function showConfirmationModal() {
+            if (cart.length === 0) return;
+            
+            // Vérifier le numéro de table
+            if (!APP_CONFIG.tableNumber || APP_CONFIG.tableNumber === '' || APP_CONFIG.tableNumber === '--') {
+                alert('Veuillez scanner un QR code avec un numéro de table valide.');
+                return;
+            }
+            
+            const modal = document.getElementById('confirmation-modal');
+            const orderSummary = document.getElementById('order-summary');
+            const modalTableNumber = document.getElementById('modal-table-number');
+            
+            // Afficher le numéro de table
+            modalTableNumber.textContent = APP_CONFIG.tableNumber;
+            
+            // Créer le récapitulatif
+            let html = '<div style="margin-bottom: 15px;"><div style="font-weight: bold; margin-bottom: 8px;">Récapitulatif :</div>';
+            
+            let total = 0;
+            cart.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                
+                html += `
+                    <div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #f0f0f0;">
+                        <div>${item.emoji} ${item.name} × ${item.quantity}</div>
+                        <div style="font-weight: 500;">${itemTotal.toLocaleString()} ${APP_CONFIG.currency}</div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                <div style="display: flex; justify-content: space-between; padding: 10px 0; font-weight: bold; border-top: 2px solid #eee; margin-top: 8px;">
+                    <div>Total</div>
+                    <div style="color: var(--primary);">${total.toLocaleString()} ${APP_CONFIG.currency}</div>
+                </div>
+            </div>
+            `;
+            
+            orderSummary.innerHTML = html;
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('confirmation-modal').style.display = 'none';
+        }
+
+        // ========================================
+        // ENVOI DE LA COMMANDE
+        // ========================================
+        function sendOrder() {
+            const clientInfo = document.getElementById('client-info').value;
+            const instructions = document.getElementById('special-instructions').value;
+            
+            // Générer un ID de commande
+            const orderId = 'CMD-' + Math.floor(1000 + Math.random() * 9000);
+            
+            // Construire le message WhatsApp
+            const message = buildWhatsAppMessage(orderId, clientInfo, instructions);
+            
+            // Ouvrir WhatsApp
+            const whatsappUrl = `https://wa.me/${APP_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+            
+            // Afficher la confirmation
+            closeModal();
+            showSuccessModal(orderId);
+            
+            // Réinitialiser après un délai
+            setTimeout(() => {
+                resetApp();
+            }, 2000);
+        }
+
+        function buildWhatsAppMessage(orderId, clientInfo, instructions) {
+            let message = `*🍽️ COMMANDE - ${APP_CONFIG.restaurantName}*\n`;
+            message += `━━━━━━━━━━━━━━━━━━━━\n`;
+            message += `*N° Commande:* ${orderId}\n`;
+            message += `*Table:* ${APP_CONFIG.tableNumber}\n`;
+            message += `*Heure:* ${new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}\n`;
+            
+            if (clientInfo) {
+                message += `*Client:* ${clientInfo}\n`;
+            }
+            
+            message += `\n*📋 DÉTAILS:*\n`;
+            message += `━━━━━━━━━━━━━━━━━━━━\n`;
+            
+            let total = 0;
+            cart.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                message += `${item.emoji} *${item.name}* ×${item.quantity}\n`;
+                message += `   ${itemTotal.toLocaleString()} ${APP_CONFIG.currency}\n\n`;
+            });
+            
+            message += `━━━━━━━━━━━━━━━━━━━━\n`;
+            message += `*💰 TOTAL: ${total.toLocaleString()} ${APP_CONFIG.currency}*\n`;
+            
+            if (instructions) {
+                message += `\n*📝 Instructions:*\n${instructions}\n`;
+            }
+            
+            message += `\n📱 Commande via QR Code`;
+            
+            return message;
+        }
+
+        // ========================================
+        // MODALE SUCCÈS
+        // ========================================
+        function showSuccessModal(orderId) {
+            const modal = document.getElementById('success-modal');
+            document.getElementById('order-id').textContent = orderId;
+            
+            // Calculer le temps d'attente
+            const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const waitTime = `${10 + Math.ceil(itemCount / 2)}-${15 + Math.ceil(itemCount / 2)} min`;
+            document.getElementById('wait-time').textContent = waitTime;
+            
+            modal.style.display = 'flex';
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('success-modal').style.display = 'none';
+        }
+
+        function resetApp() {
+            cart = [];
+            updateCartDisplay();
+            
+            // Réafficher tous les produits
+            if (currentCategory === 'all') {
+                displayAllProducts();
+            } else {
+                displayCategoryProducts(currentCategory);
+            }
+            
+            // Réinitialiser les champs
+            document.getElementById('client-info').value = '';
+            document.getElementById('special-instructions').value = '';
+        }
+
+        // ========================================
+        // DÉMARRAGE DE L'APPLICATION
+        // ========================================
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
